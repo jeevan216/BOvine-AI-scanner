@@ -85,13 +85,13 @@ const Dashboard = ({ onStartScan }: DashboardProps) => {
               </p>
               <div className="flex flex-wrap gap-2 justify-center lg:justify-start">
                 <Badge variant="secondary" className="bg-primary-foreground/20 text-primary-foreground border-primary-foreground/30">
-                  94.7% Accuracy
+                  AI Breed Recognition
                 </Badge>
                 <Badge variant="secondary" className="bg-primary-foreground/20 text-primary-foreground border-primary-foreground/30">
-                  BPA Integrated
+                  2-Step ATC Scoring
                 </Badge>
                 <Badge variant="secondary" className="bg-primary-foreground/20 text-primary-foreground border-primary-foreground/30">
-                  Offline Ready
+                  Demo Dashboard
                 </Badge>
               </div>
             </div>
@@ -109,34 +109,47 @@ const Dashboard = ({ onStartScan }: DashboardProps) => {
       </Card>
 
       {/* Statistics Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat, index) => (
-          <Card key={index} className="shadow-card">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  <p className="text-2xl font-bold">{stat.value}</p>
-                  <div className="flex items-center space-x-1">
-                    <TrendingUp className="h-3 w-3 text-success" />
-                    <span className="text-xs text-success font-medium">{stat.trend}</span>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-medium text-muted-foreground">Overview Metrics</h3>
+          <Badge variant="outline" className="text-xs text-muted-foreground">
+            Sample data
+          </Badge>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {stats.map((stat, index) => (
+            <Card key={index} className="shadow-card">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <p className="text-sm text-muted-foreground">{stat.label}</p>
+                    <p className="text-2xl font-bold">{stat.value}</p>
+                    <div className="flex items-center space-x-1">
+                      <TrendingUp className="h-3 w-3 text-success" />
+                      <span className="text-xs text-success font-medium">{stat.trend}</span>
+                    </div>
+                  </div>
+                  <div className="p-2 bg-primary/10 rounded-lg">
+                    <stat.icon className="h-5 w-5 text-primary" />
                   </div>
                 </div>
-                <div className="p-2 bg-primary/10 rounded-lg">
-                  <stat.icon className="h-5 w-5 text-primary" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
 
       {/* Recent Activity */}
       <Card className="shadow-card">
         <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Clock className="h-5 w-5 text-primary" />
-            <span>Recent Scans</span>
+          <CardTitle className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Clock className="h-5 w-5 text-primary" />
+              <span>Recent Scans</span>
+            </div>
+            <Badge variant="outline" className="text-xs font-normal text-muted-foreground">
+              Sample data
+            </Badge>
           </CardTitle>
         </CardHeader>
         <CardContent>

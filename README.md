@@ -132,6 +132,7 @@ BOvine-AI-scanner/
 
 ## Notes & Current Scope
 
+- **Origin & Recognition:** The initial frontend UI was scaffolded with **Lovable**, then extended with a custom Vercel serverless backend (`api/analyze.ts`) and chained Gemini vision pipeline; the project was **shortlisted for Smart India Hackathon (SIH) 2025**.
 - **AI-Estimated Measurements:** Breed classification and ATC parameter values/scores are generated live from a single 2D photo via Gemini vision analysis rather than calibrated LiDAR/depth hardware, so physical measurements (`cm` / `degrees`) are AI approximations.
-- **Prototype UI Scaffolding:** Summary counts and recent scans in `Dashboard.tsx`, the BPA sync indicator, the breeding recommendation cards in `ATCScoring.tsx`, and the **Export Report** button are currently static UI placeholders (no backend database persistence or live BPA API integration yet).
+- **Prototype UI Scaffolding:** Summary counts and recent scans in `Dashboard.tsx` (labeled **Sample data** in the UI), the BPA sync indicator, the breeding recommendation cards in `ATCScoring.tsx`, and the **Export Report** button are currently static UI placeholders (no backend database persistence or live BPA API integration yet).
 - **AR Guidance View:** `ARGuidance.tsx` renders a side-by-side image and parameter breakdown modal rather than a live 3D/WebXR spatial overlay.
