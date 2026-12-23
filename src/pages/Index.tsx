@@ -7,41 +7,9 @@ import ARGuidance from "@/components/ARGuidance";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
-import { genAI } from "@/lib/gemini";
+import { analyzeAnimalImage, BreedData, PhysicalParameter } from "@/lib/gemini";
 
 type AppState = "dashboard" | "results";
-
-interface BreedData {
-  type: "Cattle" | "Buffalo";
-  breed: string;
-  confidence: number;
-  characteristics: string[];
-}
-
-interface PhysicalParameter {
-  name: string;
-  value: number;
-  unit: string;
-  score: number;
-  ideal: string;
-}
-
-// Function to convert base64 to a File object
-function dataURLtoFile(dataurl: string, filename: string) {
-    let arr = dataurl.split(',');
-    let mimeMatch = arr[0].match(/:(.*?);/);
-    if (!mimeMatch) {
-        throw new Error("Invalid data URL");
-    }
-    let mime = mimeMatch[1];
-    let bstr = atob(arr[1]);
-    let n = bstr.length;
-    let u8arr = new Uint8Array(n);
-    while(n--){
-        u8arr[n] = bstr.charCodeAt(n);
-    }
-    return new File([u8arr], filename, {type:mime});
-}
 
 const Index = () => {
   const [currentState, setCurrentState] = useState<AppState>("dashboard");
@@ -67,58 +35,19 @@ const Index = () => {
     setError(null);
 
     try {
-      const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-      
-      // Breed Recognition
-      const breedPrompt = "Analyze the image of the animal and identify its breed. Return a JSON object with the following structure: { \"type\": \"Cattle\" | \"Buffalo\", \"breed\": \"string\", \"confidence\": number (0-100), \"characteristics\": [\"string\"] }.";
-      const imageFile = dataURLtoFile(imageData, "capture.jpg");
-      const imagePart = {
-        inlineData: {
-          data: await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve((reader.result as string).split(",")[1]);
-            reader.onerror = reject;
-            reader.readAsDataURL(imageFile);
-          }),
-          mimeType: imageFile.type,
-        },
-      };
-
-      let breedResult = await model.generateContent([breedPrompt, imagePart]);
-      let breedResponse = await breedResult.response;
-      let breedText = breedResponse.text();
-      const breedJsonText = breedText.replace(/```json|```/g, '').trim();
-      const parsedBreedData = JSON.parse(breedJsonText);
-      setBreedData(parsedBreedData);
+      const result = await analyzeAnimalImage(imageData);
+      setBreedData(result.breedData);
       toast.success("Breed recognized!");
-
-      // ATC Scoring
-      const atcPrompt = `Analyze the image of the ${parsedBreedData.breed} and provide ATC scoring. Return a JSON object with a 'parameters' key, which holds an array of physical parameters with the following structure: { "parameters": [ { \"name\": \"string\", \"value\": number, \"unit\": \"string\", \"score\": number (0-100), \"ideal\": \"string\" } ] }. The parameters should include Body Length, Height at Withers, Chest Width, and Rump Angle.`;
-      let atcResult = await model.generateContent([atcPrompt, imagePart]);
-      let atcResponse = await atcResult.response;
-      let atcText = atcResponse.text();
-      const atcJsonText = atcText.match(/\{[\s\S]*\}/)?.[0];
-
-      if (atcJsonText) {
-        try {
-          const parsedAtcData = JSON.parse(atcJsonText).parameters;
-          setAtcScoringData(parsedAtcData);
-          toast.success("ATC scoring complete!");
-        } catch (parseError) {
-          console.error("JSON parsing error:", parseError);
-          setError("Failed to interpret ATC scoring data. Please try again.");
-          toast.error("Failed to interpret ATC scoring data.");
-        }
-      } else {
-        console.error("No JSON object found in ATC response:", atcText);
-        setError("No valid ATC data received. Please try again.");
-        toast.error("No valid ATC data received.");
-      }
-
+      setAtcScoringData(result.parameters);
+      toast.success("ATC scoring complete!");
     } catch (err) {
       console.error(err);
-      setError("Failed to analyze the image. Please try again.");
-      toast.error("Failed to analyze the image. Please try again.");
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to analyze the image. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
