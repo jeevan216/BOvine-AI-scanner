@@ -4,6 +4,8 @@ An AI-powered **Animal Type Classification (ATC)** web application for cattle an
 
 **Live App:** https://b-ovine-ai-scanner.vercel.app
 
+![ATC Scanner Breed Recognition and Scoring Result](./docs/scan-result.png)
+
 ---
 
 ## Features
@@ -11,7 +13,7 @@ An AI-powered **Animal Type Classification (ATC)** web application for cattle an
 - **Live Camera & Image Upload:** Capture livestock photos directly via `react-webcam` (rear-facing camera with positioning overlay) or upload an existing image file.
 - **Client-Side Image Optimization:** Automatically resizes large images on an HTML5 canvas before upload to keep requests fast and within serverless payload limits.
 - **AI Breed Recognition:** Classifies animals as **Cattle** or **Buffalo**, identifies the specific breed, reports a confidence score, and lists observed physical traits.
-- **ATC Conformation Scoring:** Evaluates physical parameters—**Body Length**, **Height at Withers**, **Chest Width**, and **Rump Angle**—with measured values, ideal targets, individual scores, overall grade, and breeding recommendations.
+- **ATC Conformation Scoring:** Evaluates physical parameters—**Body Length**, **Height at Withers**, **Chest Width**, and **Rump Angle**—with measured values, ideal targets, individual scores, and an overall ATC grade.
 - **AR Guidance Modal:** Displays the captured animal image side-by-side with the detailed ATC parameter breakdown.
 - **Livestock Dashboard:** Provides quick scan launch, connectivity/BPA status indicator, summary metrics, and recent scan history.
 
@@ -28,12 +30,20 @@ An AI-powered **Animal Type Classification (ATC)** web application for cattle an
 
 ---
 
-## Architecture
+## Architecture & Two-Step Prompt Chain
 
-To keep the Gemini API key private and out of the browser bundle, all AI requests go through a Vercel Serverless Function:
+To keep the Gemini API key private and out of the browser bundle, the frontend (`src/pages/Index.tsx` → `src/lib/gemini.ts`) resizes oversized images and sends `{ imageBase64, mimeType }` to `POST /api/analyze` (`api/analyze.ts`), where `process.env.GEMINI_API_KEY` stays server-side.
 
-1. The React frontend (`src/pages/Index.tsx` -> `src/lib/gemini.ts`) resizes oversized images and sends `{ imageBase64, mimeType }` to `POST /api/analyze`.
-2. `api/analyze.ts` reads `process.env.GEMINI_API_KEY` on the server, calls Gemini (`x-goog-api-key`) with structured JSON output (`responseMimeType: "application/json"`), and returns `{ breedData, parameters }`.
+Inside `api/analyze.ts`, each scan runs a **two-step chained multimodal reasoning pipeline** with structured JSON enforcement (`responseMimeType: "application/json"`):
+
+1. **Prompt 1 — Breed Identification:**
+   - Sends the animal image with a classification prompt requesting `{ type, breed, confidence, characteristics }`.
+   - Identifies whether the animal is Cattle or Buffalo, its specific breed (e.g., *Holstein-Friesian*), confidence level, and visual traits.
+2. **Prompt 2 — Breed-Conditioned ATC Scoring:**
+   - Injects the `breed` returned by Prompt 1 directly into the second multimodal prompt (`"Analyze the image of the ${breedData.breed} and provide ATC scoring..."`) along with the same image.
+   - Grounds the physical measurements (**Body Length**, **Height at Withers**, **Chest Width**, **Rump Angle**), ideal breed standards, and scores in the detected breed rather than generic livestock averages.
+3. **Reliability & Fallback:**
+   - Parses JSON safely and automatically falls back across `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-flash-lite-latest` if an upstream `503` or `429` occurs.
 
 ---
 
@@ -42,7 +52,9 @@ To keep the Gemini API key private and out of the browser bundle, all AI request
 ```text
 BOvine-AI-scanner/
 ├── api/
-│   └── analyze.ts                # Vercel serverless endpoint calling Gemini API
+│   └── analyze.ts                # Vercel serverless endpoint (2-step Gemini prompt chain)
+├── docs/
+│   └── scan-result.png           # Live scan result screenshot
 ├── src/
 │   ├── components/
 │   │   ├── ARGuidance.tsx        # Side-by-side image & ATC scoring modal
@@ -115,3 +127,11 @@ BOvine-AI-scanner/
 1. Connect the repository to a Vercel project (Framework Preset: **Vite**).
 2. Add the **`GEMINI_API_KEY`** environment variable in **Project Settings → Environment Variables** (never prefix it with `VITE_`).
 3. Push to `main` (or run `vercel --prod`) to deploy both the Vite frontend and `/api/analyze`.
+
+---
+
+## Notes & Current Scope
+
+- **AI-Estimated Measurements:** Breed classification and ATC parameter values/scores are generated live from a single 2D photo via Gemini vision analysis rather than calibrated LiDAR/depth hardware, so physical measurements (`cm` / `degrees`) are AI approximations.
+- **Prototype UI Scaffolding:** Summary counts and recent scans in `Dashboard.tsx`, the BPA sync indicator, the breeding recommendation cards in `ATCScoring.tsx`, and the **Export Report** button are currently static UI placeholders (no backend database persistence or live BPA API integration yet).
+- **AR Guidance View:** `ARGuidance.tsx` renders a side-by-side image and parameter breakdown modal rather than a live 3D/WebXR spatial overlay.
